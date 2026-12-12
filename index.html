@@ -22,12 +22,24 @@ button:active,button.on{background:rgba(10,132,255,.65);border-color:#fff}
 #mid{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(22vw,150px);font-size:11px;text-shadow:0 1px 3px #000;text-align:center}
 #mid input{width:100%}
 .lab{position:fixed;bottom:calc(min(46vw,228px) + 22px);font-size:11px;text-shadow:0 1px 3px #000;opacity:.85}
+#face{display:none;position:fixed;inset:0;background:#000;z-index:9;align-items:center;justify-content:center;flex-direction:column;gap:6vmin}
+body.face #face{display:flex}
+body.face #cam,body.face #cross,body.face #top,body.face #hud,body.face .pad,body.face #mid{display:none}
+#eyes{display:flex;gap:14vmin;transition:transform .35s}
+.eye{width:24vmin;height:30vmin;background:#7df;border-radius:50%;box-shadow:0 0 6vmin #4cf;position:relative;overflow:hidden;transition:all .2s;animation:bl 4.5s infinite}
+@keyframes bl{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.06)}}
+.eye:after{content:"";position:absolute;left:-10%;right:-10%;bottom:-60%;height:60%;background:#000;border-radius:50%;transition:all .2s}
+.happy .eye{height:20vmin;animation:none}.happy .eye:after{bottom:-8%;height:50%;background:#000}
+.wow .eye{width:30vmin;height:36vmin}
+#mouth{width:16vmin;height:7vmin;border-bottom:1.6vmin solid #7df;border-radius:0 0 16vmin 16vmin;transition:all .2s}
+.wow #mouth{width:7vmin;height:7vmin;border:1.6vmin solid #7df;border-radius:50%}
+#fx{position:fixed;right:10px;top:8px;font-size:12px;color:#456;z-index:10}
 </style></head><body>
 <img id="cam" alt="">
 <div id="cross"></div>
 <div id="top">
  <button id="conn">Connect</button>
- <button id="camb">Camera</button>
+ <button id="camb">Camera</button><button id="aib">AI Face</button>
  <button data-m="manual" class="on">Manual</button><button data-m="auto">Auto</button><button data-m="follow">Follow</button><button data-m="dance">Dance</button><button data-m="come">Come</button>
  <div id="st">Not connected</div>
 </div>
@@ -46,6 +58,7 @@ button:active,button.on{background:rgba(10,132,255,.65);border-color:#fff}
  <button id="ta" style="font-size:13px">Auto tilt</button><button data-k="up">▲</button><button id="cr" style="font-size:13px">Center</button>
  <button data-k="left">◀</button><button data-k="down">▼</button><button data-k="right">▶</button>
  <span></span><span></span><span></span></div>
+<div id="face"><div id="eyes"><div class="eye"></div><div class="eye"></div></div><div id="mouth"></div><div id="fx">double-tap to exit</div></div>
 <script>
 const SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 const PAN_SIGN=1;                 // set to -1 if the camera turns the wrong way for the left/right buttons
@@ -64,7 +77,7 @@ $('#conn').onclick=async()=>{
   const tx=await s.getCharacteristic(TX);await tx.startNotifications();
   tx.addEventListener('characteristicvaluechanged',e=>{
    const m=new TextDecoder().decode(e.target.value).trim().split(' ');
-   if(m[0]==='D'){st.textContent=`F ${m[1]}  L ${m[2]}  R ${m[3]}  B ${m[4]} cm | phone ${m[6]||'?'} dBm`;
+   if(m[0]==='D'){lastF=+m[1]||999;st.textContent=`F ${m[1]}  L ${m[2]}  R ${m[3]}  B ${m[4]} cm | phone ${m[6]||'?'} dBm`;
     if(m[7]!==undefined&&!held){tilt=+m[7];pan=+m[8];hud()}}});
   st.textContent='Connected';$('#conn').textContent='Connected ✓';
   send('speed '+$('#sp').value);
@@ -91,7 +104,7 @@ document.querySelectorAll('[data-k]').forEach(b=>{
 $('#cr').onclick=()=>{pan=90;tilt=90;hud();send('pan 90');send('tilt 90')};
 $('#ta').onclick=()=>send('tilt auto');
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{
- document.querySelectorAll('[data-m]').forEach(x=>x.classList.remove('on'));b.classList.add('on');send('mode '+b.dataset.m)});
+ document.querySelectorAll('[data-m]').forEach(x=>x.classList.remove('on'));b.classList.add('on');curMode=b.dataset.m;send('mode '+b.dataset.m)});
 $('#sp').oninput=e=>{$('#sv').textContent=e.target.value;send('speed '+e.target.value)};
 // camera video: join the WiFi "LumiCam" (password lumicam123) on the phone first
 let camOn=false;
@@ -102,5 +115,19 @@ $('#cam').onerror=()=>{st.textContent='No video: join WiFi LumiCam, then tap Cam
 const km={ArrowUp:'forward',ArrowDown:'back',ArrowLeft:'left',ArrowRight:'right',q:'turnl',e:'turnr'};let kd=null;
 addEventListener('keydown',e=>{if(km[e.key]&&kd!==e.key){kd=e.key;hold(km[e.key])}});
 addEventListener('keyup',e=>{if(e.key===kd){kd=null;release()}});
+
+// AI face: controls hide, Lumi face shows; robot roams (auto mode). Double-tap the face to leave.
+let curMode='manual',lastF=999,fl=null,wl=null;
+function emo(){const f=$('#face');f.className='';
+ if(lastF<25)f.classList.add('wow');else if(curMode==='dance'||curMode==='follow'||curMode==='come')f.classList.add('happy')}
+setInterval(()=>{if(!document.body.classList.contains('face'))return;emo();
+ const x=(Math.random()*14-7),y=(Math.random()*8-4);$('#eyes').style.transform=`translate(${x}vmin,${y}vmin)`},2200);
+async function faceOn(){document.body.classList.add('face');curMode='auto';send('mode auto');
+ try{await document.documentElement.requestFullscreen()}catch(e){}try{wl=await navigator.wakeLock.request('screen')}catch(e){}emo()}
+function faceOff(){document.body.classList.remove('face');send('stop');send('mode manual');curMode='manual';
+ document.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x.dataset.m==='manual'));
+ try{document.exitFullscreen()}catch(e){}try{wl&&wl.release()}catch(e){}}
+$('#aib').onclick=faceOn;$('#face').ondblclick=faceOff;
+let lt=0;$('#face').addEventListener('pointerup',()=>{const n=Date.now();if(n-lt<400)faceOff();lt=n});
 hud();
 </script></body></html>
