@@ -34,9 +34,12 @@ body.face #cam,body.face #cross,body.face #top,body.face #hud,body.face .pad,bod
 #mouth{width:16vmin;height:7vmin;border-bottom:1.6vmin solid #7df;border-radius:0 0 16vmin 16vmin;transition:all .2s}
 .wow #mouth{width:7vmin;height:7vmin;border:1.6vmin solid #7df;border-radius:50%}
 #fx{position:fixed;right:10px;top:8px;font-size:13px;color:#9cf;z-index:10;border:1.5px solid #357;border-radius:10px;padding:6px 10px;text-align:center;line-height:1.3}
+#glow{position:fixed;left:0;right:0;bottom:0;height:6px;z-index:5;pointer-events:none;background:var(--gc,#0af);box-shadow:0 0 18px 6px var(--gc,#0af);transition:background 1s,box-shadow 1s}
+#top:after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--gc,#0af);transition:background 1s}
+button.pressed{transition:background .15s}
 </style></head><body>
 <img id="cam" alt="">
-<div id="cross"></div>
+<div id="cross"></div><div id="glow"></div>
 <div id="top">
  <button id="conn">Connect</button>
  <button id="camb">Camera</button><button id="aib">AI Face</button>
@@ -130,4 +133,13 @@ function faceOff(){document.body.classList.remove('face');send('stop');send('mod
 $('#aib').onclick=faceOn;$('#face').ondblclick=faceOff;$('#fx').addEventListener('pointerup',e=>{e.stopPropagation();faceOff()});
 let lt=0;$('#face').addEventListener('pointerup',()=>{const n=Date.now();if(n-lt<400)faceOff();lt=n});
 hud();
+
+// colour fun: every button turns a new colour when pressed, and the glow lights change colour every second
+(function(){let h=0;const root=document.documentElement;
+ const col=(o=0)=>`hsl(${(h+o)%360},90%,55%)`;
+ setInterval(()=>{h=(h+47)%360;root.style.setProperty('--gc',col())},1000);root.style.setProperty('--gc',col());
+ document.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;
+  const c=`hsl(${Math.floor(Math.random()*360)},90%,55%)`;
+  b.style.background=c;b.style.borderColor='#fff';b.style.boxShadow=`0 0 14px ${c}`;b.classList.add('pressed')},true);
+})();
 </script></body></html>
