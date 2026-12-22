@@ -65,26 +65,41 @@ button.pressed{transition:background .15s}
 <script>
 const SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 const PAN_SIGN=1;                 // set to -1 if the camera turns the wrong way for the left/right buttons
-let rx,dev,q=Promise.resolve(),pan=90,tilt=90;
+let rx,tx,dev,q=Promise.resolve(),pan=90,tilt=90;
 const $=s=>document.querySelector(s),st=$('#st');
-function send(t){if(!rx)return;q=q.then(()=>rx.writeValueWithoutResponse(new TextEncoder().encode(t+'\n'))).catch(()=>{})}
+function status(t,error=false){st.textContent=t;st.style.color=error?'#ff7777':'#fff'}
+function send(t){
+ if(!rx||!dev?.gatt?.connected){status('Not connected',true);return q}
+ const data=new TextEncoder().encode(t+'\n');
+ q=q.then(async()=>{
+  if(!rx||!dev?.gatt?.connected)throw new Error('Bluetooth disconnected');
+  if(rx.properties.writeWithoutResponse)await rx.writeValueWithoutResponse(data);
+  else if(rx.properties.write)await rx.writeValue(data);
+  else throw new Error('BLE RX characteristic is not writable');
+  status('Connected · sent '+t);
+ }).catch(e=>status('Command failed: '+e.message,true));
+ return q;
+}
 function hud(){$('#pv').textContent=pan;$('#tv').textContent=tilt;
  $('#wedge').setAttribute('transform',`rotate(${(pan-90)*PAN_SIGN} 42 44)`);
  $('#tdot').style.left=(tilt/180*100)+'%'}
 $('#conn').onclick=async()=>{
+ if(dev?.gatt?.connected){dev.gatt.disconnect();return}
  try{
   dev=await navigator.bluetooth.requestDevice({filters:[{name:'LumiBot'}],optionalServices:[SVC]});
-  dev.addEventListener('gattserverdisconnected',()=>{rx=null;st.textContent='Disconnected';$('#conn').textContent='Connect'});
+  dev.addEventListener('gattserverdisconnected',()=>{rx=null;tx=null;status('Disconnected');$('#conn').textContent='Connect'});
   const s=await(await dev.gatt.connect()).getPrimaryService(SVC);
   rx=await s.getCharacteristic(RX);
-  const tx=await s.getCharacteristic(TX);await tx.startNotifications();
+  tx=await s.getCharacteristic(TX);
+  if(!rx.properties.write&&!rx.properties.writeWithoutResponse)throw new Error('BLE RX characteristic is not writable');
+  await tx.startNotifications();
   tx.addEventListener('characteristicvaluechanged',e=>{
    const m=new TextDecoder().decode(e.target.value).trim().split(' ');
    if(m[0]==='D'){lastF=+m[1]||999;st.textContent=`F ${m[1]}  L ${m[2]}  R ${m[3]}  B ${m[4]} cm | phone ${m[6]||'?'} dBm`;
     if(m[7]!==undefined&&!held){tilt=+m[7];pan=+m[8];hud()}}});
-  st.textContent='Connected';$('#conn').textContent='Connected ✓';
-  send('speed '+$('#sp').value);
- }catch(e){st.textContent='Error: '+e.message+' (Android Chrome only)'}};
+  status('Connected · sending initial commands');$('#conn').textContent='Disconnect';
+  await send('stop');await send('speed '+$('#sp').value);
+ }catch(e){rx=null;tx=null;status('Bluetooth error: '+e.message,true);$('#conn').textContent='Connect'}};
 // drive: hold to move
 let timer=null;
 function hold(c){send(c);clearInterval(timer);timer=setInterval(()=>send(c),200)}
