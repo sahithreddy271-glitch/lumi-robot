@@ -1,6 +1,6 @@
 // Minimal service worker: just enough to make the page installable and let it
 // still open (showing a cached copy) if there's no internet for a moment.
-const CACHE = 'lumi-v2';
+const CACHE = 'lumi-v3';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
