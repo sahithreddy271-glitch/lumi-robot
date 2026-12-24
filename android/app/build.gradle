@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'in.overpoweredstudios.lumiremote'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'in.overpoweredstudios.lumiremote'
+        minSdk 23
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }
