@@ -11,7 +11,7 @@
 <style>
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#000;color:#fff;font-family:sans-serif;overflow:hidden}
-#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#111}
+#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#111;object-fit:contain}
 #cross{position:fixed;left:50%;top:50%;width:46px;height:46px;margin:-23px;border:2px solid rgba(255,255,255,.55);border-radius:50%;pointer-events:none}
 #cross:before,#cross:after{content:"";position:absolute;background:rgba(255,255,255,.55)}
 #cross:before{left:50%;top:-10px;bottom:-10px;width:2px;margin-left:-1px}
@@ -159,8 +159,30 @@ $('#ta').onclick=()=>send('tilt auto');
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('[data-m]').forEach(x=>x.classList.remove('on'));b.classList.add('on');curMode=b.dataset.m;send('mode '+b.dataset.m)});
 $('#sp').oninput=e=>{$('#sv').textContent=e.target.value;send('speed '+e.target.value)};
-// camera: the https page cannot embed the http stream, so open the camera board's own page
-$('#camb').onclick=()=>{const a=(localStorage.getItem('lumi_cam')||'lumicam.local').replace(/^https?:\/\//,'');window.open('http://'+a,'_blank')};
+// camera: fetch photos from the camera board over WiFi, one after another.
+// targetAddressSpace lets Chrome allow this http request from our https page (it asks permission once).
+let camRun=0;
+function camStop(){camRun++;$('#camb').classList.remove('on');const v=$('#cam');URL.revokeObjectURL(v.src);v.removeAttribute('src')}
+async function camStart(){
+ let a=localStorage.getItem('lumi_cam');
+ if(!a){a=prompt('Camera IP address (shown in Serial Monitor), e.g. 192.168.1.23','lumicam.local');if(!a)return}
+ a=a.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');localStorage.setItem('lumi_cam',a);$('#camAddr').value=a;
+ const run=++camRun,v=$('#cam');let fails=0;$('#camb').classList.add('on');
+ while(run===camRun){
+  try{
+   const r=await fetch('http://'+a+'/capture?t='+Date.now(),{targetAddressSpace:'local',cache:'no-store',signal:AbortSignal.timeout(15000)});
+   if(!r.ok)throw new Error(r.status);
+   const b=await r.blob();if(run!==camRun)return;
+   const old=v.src;v.src=URL.createObjectURL(b);await v.decode().catch(()=>{});if(old)URL.revokeObjectURL(old);fails=0;
+  }catch(e){
+   if(run!==camRun)return;
+   if(++fails>=3){camStop();localStorage.removeItem('lumi_cam');
+    alert('Cannot reach the camera at '+a+'.\n\n1. Phone and camera must be on the same WiFi.\n2. Use the IP from Serial Monitor.\n3. Allow "local network" access if Chrome asks.');return}
+   await new Promise(f=>setTimeout(f,800));
+  }
+ }
+}
+$('#camb').onclick=()=>$('#camb').classList.contains('on')?camStop():camStart();
 // laptop keys
 const km={ArrowUp:'forward',ArrowDown:'back',ArrowLeft:'left',ArrowRight:'right',q:'turnl',e:'turnr'};let kd=null;
 addEventListener('keydown',e=>{if(km[e.key]&&kd!==e.key){kd=e.key;hold(km[e.key])}});
