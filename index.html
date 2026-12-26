@@ -54,8 +54,15 @@ button.pressed{transition:background .15s}
 .grow{display:flex;gap:8px} .grow>*{flex:1}
 #mute{position:fixed;left:10px;top:140px;z-index:31;font-size:14px;height:44px;padding:0 14px;border-radius:22px;background:rgba(20,150,70,.85)!important}
 #mute.off{background:rgba(200,35,35,.9)!important}
-/* vertical 9:16 screen, centred; translateZ makes the fixed controls stay inside it */
-body{position:absolute;left:50%;top:50%;width:min(100vw,56.25vh);height:min(100vh,177.7778vw);width:min(100vw,56.25dvh);height:min(100dvh,177.7778vw);transform:translate(-50%,-50%) translateZ(0)}
+/* sideways 16:9 screen, centred; translateZ makes the fixed controls stay inside it */
+body{position:absolute;left:50%;top:50%;width:min(100vw,177.7778vh);height:min(100vh,56.25vw);width:min(100vw,177.7778dvh);height:min(100dvh,56.25vw);transform:translate(-50%,-50%) translateZ(0)}
+.pad{width:min(25vw,44vh,200px);width:min(25vw,44dvh,200px);gap:6px;bottom:10px}
+.pad button{font-size:22px}
+#mid{bottom:10px;width:min(34vw,260px)}
+.lab{bottom:calc(min(25vw,44vh,200px) + 14px)}
+#mute{left:50%;top:auto;bottom:66px;transform:translateX(-50%)}
+#hud{top:64px}
+#geminiPanel{inset:4% 15%}
 </style></head><body>
 <img id="cam" alt="">
 <div id="cross"></div><div id="glow"></div>

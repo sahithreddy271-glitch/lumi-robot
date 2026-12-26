@@ -6,7 +6,7 @@
         android:exported="true">
       <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL"
           android:value="https://sahithreddy271-glitch.github.io/lumi-robot/"/>
-      <meta-data android:name="android.support.customtabs.trusted.SCREEN_ORIENTATION" android:value="portrait"/>
+      <meta-data android:name="android.support.customtabs.trusted.SCREEN_ORIENTATION" android:value="landscape"/>
       <meta-data android:name="android.support.customtabs.trusted.DISPLAY_MODE" android:value="immersive"/>
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>
