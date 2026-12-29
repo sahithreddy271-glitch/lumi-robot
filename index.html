@@ -65,6 +65,60 @@ body{position:absolute;left:50%;top:50%;width:min(100vw,177.7778vh);height:min(1
 #mute{left:50%;top:auto;bottom:66px;transform:translateX(-50%)}
 #hud{top:64px}
 #geminiPanel{inset:4% 15%}
+/* Lumi visual refresh — presentation only */
+html{background:#030711}
+body{font-family:system-ui,-apple-system,sans-serif;background:#07111e}
+button{background:linear-gradient(145deg,rgba(27,48,70,.94),rgba(8,19,34,.94));border:1px solid #42647e;border-radius:12px;box-shadow:inset 0 1px 0 #ffffff18,0 3px 10px #0005;font-weight:600;transition:filter .15s,box-shadow .15s}
+button.on,button:active{border-color:#8deaff;box-shadow:0 0 14px #27c9ff66}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#top{background:linear-gradient(180deg,#07111ef5,#07111e80,transparent);padding-top:10px}
+#st{font-variant-numeric:tabular-nums;color:#d1efff;letter-spacing:.02em}
+#hud,#mid{background:#071827d9;border:1px solid #42647e;border-radius:12px;padding:6px;box-shadow:0 4px 20px #0005}
+#sp{accent-color:#67e8f9}
+#cross{border-color:#91eaff99;box-shadow:0 0 12px #67e8f933}
+#stop{border-color:#ff8a8a}
+#face{background:radial-gradient(ellipse at 50% 48%,#102c42 0%,#050e1c 48%,#010409 85%)}
+#face:before{content:"L U M I";position:absolute;top:7%;left:5%;font-size:clamp(10px,2.2vmin,20px);letter-spacing:.25em;color:#9deaff;opacity:.7;pointer-events:none}
+#face:after{content:"";position:absolute;inset:3%;border:1px solid #66ddff26;border-radius:5vmin;pointer-events:none}
+.eye{background:radial-gradient(ellipse at 32% 22%,#efffff 0%,#9af6ff 23%,#36c8ff 70%,#1477b5 100%);border-radius:42%;box-shadow:0 0 2vmin #aafaff,0 0 7vmin #28c8ff88,inset 0 0 2vmin #eaffff66}
+.eye:before{content:"";position:absolute;inset:8% 12% 65%;border-radius:50%;background:#fff5;pointer-events:none}
+.happy .eye:after{background:#0b2031}
+#mouth{filter:drop-shadow(0 0 1.2vmin #4cf);border-color:#9af6ff}
+#eyes{transition:transform .65s cubic-bezier(.2,.8,.2,1)}
+#fx{background:#10263a;border-color:#4c829e}
+#geminiPanel{background:linear-gradient(150deg,#10253a,#07111f);border-color:#4c829e;box-shadow:0 12px 50px #000b}
+#geminiPanel input,#geminiPanel textarea,#geminiPanel select{border-color:#3c627e}
+#geminiLog{border:1px solid #29465e}
+@media(prefers-reduced-motion:reduce){.eye{animation:none}#eyes,.eye,#mouth,button{transition:none}}
+
+
+/* Neon cockpit / holographic personality */
+#face{background:radial-gradient(ellipse at 50% 45%,#12364c 0%,#071421 42%,#02060d 78%);isolation:isolate}
+#face:after{inset:3%;border:1px solid #58e5ff45;border-radius:4vmin;background:repeating-linear-gradient(0deg,transparent 0 4px,#83dfff08 5px 6px);box-shadow:inset 0 0 5vmin #1bcaff12;z-index:-1}
+#face:before{content:"L U M I  /  O N B O A R D";font-size:clamp(8px,1.7vmin,16px);text-shadow:0 0 10px #55dcff}
+.eye{border-radius:34% 34% 40% 40%;background:radial-gradient(ellipse at 34% 18%,#fff 0%,#b7ffff 12%,#59eaff 36%,#16a9e8 78%,#07659e 100%);box-shadow:0 0 1.2vmin #b5ffff,0 0 4vmin #00d5ff99,0 0 9vmin #007cff55,inset 0 -2vmin 3vmin #0076c977}
+.eye:before{inset:9% 16% 68%;background:linear-gradient(180deg,#fff9,#fff0);border-radius:50%}
+#mouth{border-color:#9ffcff;filter:drop-shadow(0 0 1.5vmin #00caff)}
+.happy .eye{border-radius:50% 50% 24% 24%}
+.wow .eye{border-radius:48%}
+#fx{border-radius:7px;letter-spacing:.08em;background:#071522d9;box-shadow:0 0 12px #00c8ff33}
+#top{gap:5px;background:linear-gradient(180deg,#071421fa,#071421a0,transparent)}
+#top button{border-radius:7px;font-size:12px;letter-spacing:.025em}
+.pad button{border-radius:12px;background:linear-gradient(155deg,#233c51e8,#081522e8);border-color:#52839a;box-shadow:inset 0 1px 0 #b6edff25,0 4px 12px #0008}
+.pad button.on{border-color:#a6faff;box-shadow:0 0 15px #00d9ff88,inset 0 0 12px #00d9ff33}
+#drive button[data-c]{color:#a9f5ff}
+#camp button[data-k]{color:#c4c5ff}
+#hud{border-radius:8px;border-color:#4f9ab5;background:linear-gradient(135deg,#112d40eb,#071321eb)}
+#hud svg{filter:drop-shadow(0 0 5px #29bfff66)}
+#mid{border-radius:8px;background:#081a29e8;letter-spacing:.08em}
+#cross{border:1px dashed #a0f5ffb0;box-shadow:0 0 18px #00d9ff33}
+#cross:before,#cross:after{background:#a0f5ff99;width:1px}
+#cross:after{width:auto;height:1px}
+#geminiPanel{border-radius:12px;background:linear-gradient(145deg,#142b41,#050d19);box-shadow:0 0 0 3px #38bdf812,0 20px 60px #000c}
+#geminiPanel button{border-radius:8px}
+#geminiSend{background:linear-gradient(120deg,#086a9a,#154a8c);border-color:#6ddcff}
+@media(prefers-reduced-motion:no-preference){#face:before{animation:lumiSignal 5s ease-in-out infinite}@keyframes lumiSignal{0%,100%{opacity:.55}50%{opacity:1}}}
+
 </style></head><body>
 <img id="cam" alt="">
 <video id="pcam" autoplay playsinline muted hidden></video>
