@@ -12,6 +12,8 @@
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#000;color:#fff;font-family:sans-serif;overflow:hidden}
 #cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#111;object-fit:contain}
+#pcam{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#111}
+#pcam[hidden]{display:none}
 #cross{position:fixed;left:50%;top:50%;width:46px;height:46px;margin:-23px;border:2px solid rgba(255,255,255,.55);border-radius:50%;pointer-events:none}
 #cross:before,#cross:after{content:"";position:absolute;background:rgba(255,255,255,.55)}
 #cross:before{left:50%;top:-10px;bottom:-10px;width:2px;margin-left:-1px}
@@ -31,7 +33,7 @@ button:active,button.on{background:rgba(10,132,255,.65);border-color:#fff}
 .lab{position:fixed;bottom:calc(min(46vw,228px) + 22px);font-size:11px;text-shadow:0 1px 3px #000;opacity:.85}
 #face{display:none;position:fixed;inset:0;background:#000;z-index:9;align-items:center;justify-content:center;flex-direction:column;gap:6vmin}
 body.face #face{display:flex}
-body.face #cam,body.face #cross,body.face #top,body.face #hud,body.face .pad,body.face #mid{display:none}
+body.face #cam,body.face #pcam,body.face #cross,body.face #top,body.face #hud,body.face .pad,body.face #mid{display:none}
 #eyes{display:flex;gap:14vmin;transition:transform .35s}
 .eye{width:24vmin;height:30vmin;background:#7df;border-radius:50%;box-shadow:0 0 6vmin #4cf;position:relative;overflow:hidden;transition:all .2s;animation:bl 4.5s infinite}
 @keyframes bl{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.06)}}
@@ -65,10 +67,11 @@ body{position:absolute;left:50%;top:50%;width:min(100vw,177.7778vh);height:min(1
 #geminiPanel{inset:4% 15%}
 </style></head><body>
 <img id="cam" alt="">
+<video id="pcam" autoplay playsinline muted hidden></video>
 <div id="cross"></div><div id="glow"></div>
 <div id="top">
  <button id="conn">Connect</button><button id="geminiBtn">Gemini AI</button>
- <button id="camb">Camera</button><button id="aib">AI Face</button>
+ <button id="camb">Robot cam</button><button id="pcamb">Phone cam</button><button id="aib">AI Face</button>
  <button data-m="manual" class="on">Manual</button><button data-m="auto">Auto</button><button data-m="follow">Follow</button><button data-m="dance">Dance</button><button data-m="come">Come</button>
  <div id="st">Not connected</div>
 </div>
@@ -171,6 +174,7 @@ $('#sp').oninput=e=>{$('#sv').textContent=e.target.value;send('speed '+e.target.
 let camRun=0;
 function camStop(){camRun++;$('#camb').classList.remove('on');const v=$('#cam');URL.revokeObjectURL(v.src);v.removeAttribute('src')}
 async function camStart(){
+ phoneStop();
  let a=localStorage.getItem('lumi_cam');
  if(!a){a=prompt('Camera IP address (shown in Serial Monitor), e.g. 192.168.1.23','lumicam.local');if(!a)return}
  a=a.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');localStorage.setItem('lumi_cam',a);$('#camAddr').value=a;
@@ -189,6 +193,18 @@ async function camStart(){
   }
  }
 }
+// phone front camera: no WiFi needed, so no lag. Only one camera runs at a time.
+let pStream=null,pRun=0;
+function phoneStop(){pRun++;if(pStream)pStream.getTracks().forEach(t=>t.stop());pStream=null;const v=$('#pcam');v.srcObject=null;v.hidden=true;$('#pcamb').classList.remove('on')}
+async function phoneStart(){
+ camStop();phoneStop();const run=pRun;$('#pcamb').classList.add('on');
+ try{
+  const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+  if(run!==pRun){st.getTracks().forEach(t=>t.stop());return}
+  pStream=st;const v=$('#pcam');v.srcObject=st;v.hidden=false;
+ }catch(e){if(run!==pRun)return;phoneStop();alert('Cannot open the phone camera.\n\nAllow Camera permission for this site, then tap Phone cam again.')}
+}
+$('#pcamb').onclick=()=>pStream?phoneStop():phoneStart();
 $('#camb').onclick=()=>$('#camb').classList.contains('on')?camStop():camStart();
 // laptop keys
 const km={ArrowUp:'forward',ArrowDown:'back',ArrowLeft:'left',ArrowRight:'right',q:'turnl',e:'turnr'};let kd=null;
