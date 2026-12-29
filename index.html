@@ -119,6 +119,15 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #geminiSend{background:linear-gradient(120deg,#086a9a,#154a8c);border-color:#6ddcff}
 @media(prefers-reduced-motion:no-preference){#face:before{animation:lumiSignal 5s ease-in-out infinite}@keyframes lumiSignal{0%,100%{opacity:.55}50%{opacity:1}}}
 
+
+/* Split remote: drive left, tilt right */
+#drive{left:max(12px,env(safe-area-inset-left));right:auto}
+#camp{right:max(12px,env(safe-area-inset-right));left:auto;width:min(19vw,34dvh,150px);grid-template-columns:repeat(2,1fr)}
+#camp button[data-k]{grid-column:1 / -1;aspect-ratio:auto;min-height:clamp(30px,9dvh,52px);font-size:clamp(14px,3dvh,22px)}
+#camp #ta,#camp #cr{aspect-ratio:auto;min-height:30px;font-size:11px!important}
+#camp #ta{order:3}#camp #cr{order:4}#camp button[data-k="up"]{order:1}#camp button[data-k="down"]{order:2}
+#camp span{display:none}
+#mid{width:min(30vw,240px)}
 </style></head><body>
 <img id="cam" alt="">
 <video id="pcam" autoplay playsinline muted hidden></video>
@@ -142,8 +151,8 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
  <span></span><button data-c="back">▼</button><span></span></div>
 <div id="mid">Speed <b id="sv">70</b><input id="sp" type="range" min="10" max="100" value="70"></div>
 <div class="pad" id="camp">
- <button id="ta" style="font-size:13px">Auto tilt</button><button data-k="up">▲</button><button id="cr" style="font-size:13px">Center</button>
- <button data-k="left">◀</button><button data-k="down">▼</button><button data-k="right">▶</button>
+ <button id="ta" style="font-size:13px">Auto tilt</button><button data-k="up" aria-label="Tilt up">▲ Up</button><button id="cr" style="font-size:13px">Center</button>
+ <button data-k="down" aria-label="Tilt down">▼ Down</button>
  <span></span><span></span><span></span></div>
 <section id="geminiPanel" aria-label="Gemini AI">
  <div class="grow"><b style="font-size:18px">LumiBot Gemini AI</b><button id="geminiClose" type="button">Close</button></div>
