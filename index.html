@@ -128,6 +128,22 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #camp #ta{order:3}#camp #cr{order:4}#camp button[data-k="up"]{order:1}#camp button[data-k="down"]{order:2}
 #camp span{display:none}
 #mid{width:min(30vw,240px)}
+
+/* Racing-game controls: steering left, pedals right, camera above pedals */
+#drive{display:contents}
+#drive button{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));width:clamp(34px,9dvh,65px);height:clamp(34px,9dvh,65px);aspect-ratio:auto;border-radius:14px;z-index:3}
+#drive [data-c="turnl"]{left:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + clamp(34px,9dvh,65px) + 8px)}
+#drive [data-c="turnr"]{left:calc(20px + clamp(34px,9dvh,65px));bottom:calc(max(12px,env(safe-area-inset-bottom)) + clamp(34px,9dvh,65px) + 8px)}
+#drive [data-c="left"]{left:12px}
+#drive [data-c="right"]{left:calc(20px + clamp(34px,9dvh,65px))}
+#drive [data-c="forward"]{right:12px;height:clamp(44px,15dvh,100px);background:linear-gradient(150deg,#174c39,#0b251e);border-color:#65c9a1;font-size:12px}
+#drive [data-c="back"]{right:calc(20px + clamp(34px,9dvh,65px));height:clamp(40px,12dvh,80px);background:linear-gradient(150deg,#54303a,#24131b);border-color:#d98b92;font-size:11px}
+#drive #stop{left:50%;transform:translateX(-50%);bottom:64px;height:32px;width:64px;font-size:11px}
+#camp{bottom:calc(max(12px,env(safe-area-inset-bottom)) + clamp(44px,15dvh,100px) + 10px);width:calc(2 * clamp(34px,9dvh,65px) + 8px);gap:4px}
+#camp button[data-k]{grid-column:auto;min-height:28px;font-size:11px}
+#camp #ta,#camp #cr{min-height:25px;font-size:9px!important}
+#mute{bottom:102px;height:32px;font-size:11px}
+body.face #drive{display:none}
 </style></head><body>
 <img id="cam" alt="">
 <video id="pcam" autoplay playsinline muted hidden></video>
@@ -146,9 +162,9 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
  <div id="tbar" style="height:6px;background:rgba(255,255,255,.25);border-radius:3px;margin-top:3px;position:relative"><div id="tdot" style="position:absolute;top:-2px;width:10px;height:10px;border-radius:5px;background:#0a84ff;left:50%;margin-left:-5px"></div></div>
 </div>
 <div class="pad" id="drive">
- <button data-c="turnl">⟲</button><button data-c="forward">▲</button><button data-c="turnr">⟳</button>
- <button data-c="left">◀</button><button id="stop" style="background:rgba(220,40,40,.5)">■</button><button data-c="right">▶</button>
- <span></span><button data-c="back">▼</button><span></span></div>
+ <button data-c="turnl">⟲</button><button data-c="forward" aria-label="Accelerate">GAS</button><button data-c="turnr">⟳</button>
+ <button data-c="left">◀</button><button id="stop" style="background:rgba(220,40,40,.5)">STOP</button><button data-c="right">▶</button>
+ <span></span><button data-c="back" aria-label="Reverse">REV</button><span></span></div>
 <div id="mid">Speed <b id="sv">70</b><input id="sp" type="range" min="10" max="100" value="70"></div>
 <div class="pad" id="camp">
  <button id="ta" style="font-size:13px">Auto tilt</button><button data-k="up" aria-label="Tilt up">▲ Up</button><button id="cr" style="font-size:13px">Center</button>
