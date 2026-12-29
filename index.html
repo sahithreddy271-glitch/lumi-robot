@@ -92,6 +92,34 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #geminiLog{border:1px solid #29465e}
 @media(prefers-reduced-motion:reduce){.eye{animation:none}#eyes,.eye,#mouth,button{transition:none}}
 
+
+/* Neon cockpit / holographic personality */
+#face{background:radial-gradient(ellipse at 50% 45%,#12364c 0%,#071421 42%,#02060d 78%);isolation:isolate}
+#face:after{inset:3%;border:1px solid #58e5ff45;border-radius:4vmin;background:repeating-linear-gradient(0deg,transparent 0 4px,#83dfff08 5px 6px);box-shadow:inset 0 0 5vmin #1bcaff12;z-index:-1}
+#face:before{content:"L U M I  /  O N B O A R D";font-size:clamp(8px,1.7vmin,16px);text-shadow:0 0 10px #55dcff}
+.eye{border-radius:34% 34% 40% 40%;background:radial-gradient(ellipse at 34% 18%,#fff 0%,#b7ffff 12%,#59eaff 36%,#16a9e8 78%,#07659e 100%);box-shadow:0 0 1.2vmin #b5ffff,0 0 4vmin #00d5ff99,0 0 9vmin #007cff55,inset 0 -2vmin 3vmin #0076c977}
+.eye:before{inset:9% 16% 68%;background:linear-gradient(180deg,#fff9,#fff0);border-radius:50%}
+#mouth{border-color:#9ffcff;filter:drop-shadow(0 0 1.5vmin #00caff)}
+.happy .eye{border-radius:50% 50% 24% 24%}
+.wow .eye{border-radius:48%}
+#fx{border-radius:7px;letter-spacing:.08em;background:#071522d9;box-shadow:0 0 12px #00c8ff33}
+#top{gap:5px;background:linear-gradient(180deg,#071421fa,#071421a0,transparent)}
+#top button{border-radius:7px;font-size:12px;letter-spacing:.025em}
+.pad button{border-radius:12px;background:linear-gradient(155deg,#233c51e8,#081522e8);border-color:#52839a;box-shadow:inset 0 1px 0 #b6edff25,0 4px 12px #0008}
+.pad button.on{border-color:#a6faff;box-shadow:0 0 15px #00d9ff88,inset 0 0 12px #00d9ff33}
+#drive button[data-c]{color:#a9f5ff}
+#camp button[data-k]{color:#c4c5ff}
+#hud{border-radius:8px;border-color:#4f9ab5;background:linear-gradient(135deg,#112d40eb,#071321eb)}
+#hud svg{filter:drop-shadow(0 0 5px #29bfff66)}
+#mid{border-radius:8px;background:#081a29e8;letter-spacing:.08em}
+#cross{border:1px dashed #a0f5ffb0;box-shadow:0 0 18px #00d9ff33}
+#cross:before,#cross:after{background:#a0f5ff99;width:1px}
+#cross:after{width:auto;height:1px}
+#geminiPanel{border-radius:12px;background:linear-gradient(145deg,#142b41,#050d19);box-shadow:0 0 0 3px #38bdf812,0 20px 60px #000c}
+#geminiPanel button{border-radius:8px}
+#geminiSend{background:linear-gradient(120deg,#086a9a,#154a8c);border-color:#6ddcff}
+@media(prefers-reduced-motion:no-preference){#face:before{animation:lumiSignal 5s ease-in-out infinite}@keyframes lumiSignal{0%,100%{opacity:.55}50%{opacity:1}}}
+
 </style></head><body>
 <img id="cam" alt="">
 <video id="pcam" autoplay playsinline muted hidden></video>
