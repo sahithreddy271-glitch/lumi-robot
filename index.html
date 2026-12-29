@@ -146,6 +146,21 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 body.face #drive{display:none}
 
 #drive [data-c="forward"],#drive [data-c="back"]{font-size:26px}
+
+/* Large thumb-friendly landscape controls */
+body{--thumb:clamp(46px,17dvh,94px);--edge:12px;--gap:8px}
+#drive button{width:var(--thumb);height:var(--thumb);font-size:clamp(24px,8dvh,40px);bottom:var(--edge)}
+#drive [data-c="turnl"],#drive [data-c="turnr"]{bottom:calc(var(--edge) + var(--thumb) + var(--gap))}
+#drive [data-c="turnr"],#drive [data-c="right"]{left:calc(var(--edge) + var(--thumb) + var(--gap))}
+#drive [data-c="forward"],#drive [data-c="back"]{height:calc(var(--thumb) * 1.35);font-size:clamp(28px,9dvh,46px)}
+#drive [data-c="back"]{right:calc(var(--edge) + var(--thumb) + var(--gap))}
+#camp{width:calc(var(--thumb) * 2 + var(--gap));bottom:calc(var(--edge) + var(--thumb) * 1.35 + var(--gap));gap:var(--gap)}
+#camp button[data-k]{min-height:clamp(40px,12dvh,65px);font-size:clamp(14px,4dvh,22px)}
+#camp #ta,#camp #cr{min-height:32px;font-size:11px!important}
+#drive #stop{width:clamp(68px,19dvh,100px);height:44px;font-size:14px;bottom:62px}
+#mute{bottom:112px}
+#mid{width:min(25vw,230px)}
+@media(orientation:portrait){body{width:100vw;height:100dvh;--thumb:clamp(44px,17vw,76px)}#mid{width:32vw}#drive #stop{width:56px;font-size:12px}#hud{top:105px}}
 </style></head><body>
 <img id="cam" alt="">
 <video id="pcam" autoplay playsinline muted hidden></video>
