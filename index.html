@@ -144,6 +144,8 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #camp #ta,#camp #cr{min-height:25px;font-size:9px!important}
 #mute{bottom:102px;height:32px;font-size:11px}
 body.face #drive{display:none}
+
+#drive [data-c="forward"],#drive [data-c="back"]{font-size:26px}
 </style></head><body>
 <img id="cam" alt="">
 <video id="pcam" autoplay playsinline muted hidden></video>
@@ -162,9 +164,9 @@ body.face #drive{display:none}
  <div id="tbar" style="height:6px;background:rgba(255,255,255,.25);border-radius:3px;margin-top:3px;position:relative"><div id="tdot" style="position:absolute;top:-2px;width:10px;height:10px;border-radius:5px;background:#0a84ff;left:50%;margin-left:-5px"></div></div>
 </div>
 <div class="pad" id="drive">
- <button data-c="turnl">⟲</button><button data-c="forward" aria-label="Accelerate">GAS</button><button data-c="turnr">⟳</button>
+ <button data-c="turnl">⟲</button><button data-c="forward" aria-label="Forward">▲</button><button data-c="turnr">⟳</button>
  <button data-c="left">◀</button><button id="stop" style="background:rgba(220,40,40,.5)">STOP</button><button data-c="right">▶</button>
- <span></span><button data-c="back" aria-label="Reverse">REV</button><span></span></div>
+ <span></span><button data-c="back" aria-label="Backward">▼</button><span></span></div>
 <div id="mid">Speed <b id="sv">70</b><input id="sp" type="range" min="10" max="100" value="70"></div>
 <div class="pad" id="camp">
  <button id="ta" style="font-size:13px">Auto tilt</button><button data-k="up" aria-label="Tilt up">▲ Up</button><button id="cr" style="font-size:13px">Center</button>
