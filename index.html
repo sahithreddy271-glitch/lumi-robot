@@ -33,7 +33,8 @@ button:active,button.on{background:rgba(10,132,255,.65);border-color:#fff}
 .lab{position:fixed;bottom:calc(min(46vw,228px) + 22px);font-size:11px;text-shadow:0 1px 3px #000;opacity:.85}
 #face{display:none;position:fixed;inset:0;background:#000;z-index:9;align-items:center;justify-content:center;flex-direction:column;gap:6vmin}
 body.face #face{display:flex}
-body.face #cam,body.face #pcam,body.face #cross,body.face #top,body.face #hud,body.face .pad,body.face #mid{display:none}
+body.face #cam,body.face #pcam{visibility:hidden}
+body.face body.face #cross,body.face #top,body.face #hud,body.face .pad,body.face #mid{display:none}
 #eyes{display:flex;gap:14vmin;transition:transform .35s}
 .eye{width:24vmin;height:30vmin;background:#7df;border-radius:50%;box-shadow:0 0 6vmin #4cf;position:relative;overflow:hidden;transition:all .2s;animation:bl 4.5s infinite}
 @keyframes bl{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.06)}}
@@ -166,7 +167,7 @@ body{--thumb:clamp(46px,17dvh,94px);--edge:12px;--gap:8px}
 <video id="pcam" autoplay playsinline muted hidden></video>
 <div id="cross"></div><div id="glow"></div>
 <div id="top">
- <button id="conn">Connect</button><button id="geminiBtn">Gemini AI</button>
+ <button id="conn">Connect</button><button id="geminiBtn">AI settings</button>
  <button id="camb">Robot cam</button><button id="pcamb">Phone cam</button><button id="aib">AI Face</button>
  <button data-m="manual" class="on">Manual</button><button data-m="auto">Auto</button><button data-m="follow">Follow</button><button data-m="dance">Dance</button><button data-m="come">Come</button>
  <div id="st">Not connected</div>
@@ -188,7 +189,13 @@ body{--thumb:clamp(46px,17dvh,94px);--edge:12px;--gap:8px}
  <button data-k="down" aria-label="Tilt down">▼ Down</button>
  <span></span><span></span><span></span></div>
 <section id="geminiPanel" aria-label="Gemini AI">
- <div class="grow"><b style="font-size:18px">LumiBot Gemini AI</b><button id="geminiClose" type="button">Close</button></div>
+ <div class="grow"><b style="font-size:18px">LumiBot AI</b><button id="geminiClose" type="button">Close</button></div>
+ <label style="font-size:12px">AI service</label><select id="provider"><option value="gemini">Google Gemini</option><option value="nvidia">NVIDIA</option></select>
+ <div id="nvBox" hidden style="display:none;flex-direction:column;gap:8px">
+  <input id="nvKey" type="password" placeholder="Paste your NVIDIA API key (nvapi-...)" autocomplete="off">
+  <input id="nvRelay" placeholder="Relay address (https://....workers.dev)">
+  <label style="font-size:12px">NVIDIA model</label><input id="nvModel" list="nvModels"><datalist id="nvModels"><option value="nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"><option value="nvidia/nemotron-3.5-super-vl-120b-a12b"></datalist>
+ </div>
  <label style="font-size:12px">Choose AI model</label><select id="geminiModel"><option value="gemini-3.8-flash">Gemini 3.8 Flash (balanced)</option><option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (faster)</option><option value="gemini-4-argon">Gemini 4 Argon (advanced)</option></select><label style="font-size:12px">Gemini API key (saved only in this browser)</label>
  <input id="geminiKey" type="password" placeholder="Paste your Gemini API key" autocomplete="off">
  <div class="grow"><button id="geminiSave" type="button">Save key</button><button id="geminiForget" type="button">Forget key</button></div>
@@ -198,7 +205,7 @@ body{--thumb:clamp(46px,17dvh,94px);--edge:12px;--gap:8px}
  <label style="font-size:12px">Camera address</label><input id="camAddr" placeholder="lumicam.local or 192.168.x.x">
  <div class="grow"><button id="geminiStopVoice" type="button">Stop speaking</button><button id="clearChat" type="button">New chat</button></div>
  <small style="color:#9cf">Voice commands: forward, back, left, right, turn left, turn right, stop, dance, follow me, come here.</small><div id="geminiLog" aria-live="polite">Add your API key, then just talk.</div>
- <textarea id="geminiPrompt" rows="2" placeholder="Ask Gemini something..." ></textarea>
+ <textarea id="geminiPrompt" rows="2" placeholder="Ask Lumi something..." ></textarea>
  <button id="geminiSend" type="button">Send to Gemini</button>
  <small style="color:#fbb">Security: GitHub Pages is a public website. This browser-only setup sends your key directly to Google; it is not a secure production backend. Never commit your key to GitHub or share this browser profile.</small>
  </section>
@@ -267,12 +274,13 @@ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{
 $('#sp').oninput=e=>{$('#sv').textContent=e.target.value;send('speed '+e.target.value)};
 // camera: fetch photos from the camera board over WiFi, one after another.
 // targetAddressSpace lets Chrome allow this http request from our https page (it asks permission once).
-let camRun=0;
-function camStop(){camRun++;$('#camb').classList.remove('on');const v=$('#cam');URL.revokeObjectURL(v.src);v.removeAttribute('src')}
-async function camStart(){
- phoneStop();
+let camRun=0,camFrame=null;
+function camStop(){camRun++;camFrame=null;$('#camb').classList.remove('on');const v=$('#cam');URL.revokeObjectURL(v.src);v.removeAttribute('src')}
+// auto=true: started by the app itself, so no questions or pop-ups
+async function camStart(auto){
+ if(!document.body.classList.contains('face'))phoneStop();
  let a=localStorage.getItem('lumi_cam');
- if(!a){a=prompt('Camera IP address (shown in Serial Monitor), e.g. 192.168.1.23','lumicam.local');if(!a)return}
+ if(!a){if(auto)return;a=prompt('Camera IP address (shown in Serial Monitor), e.g. 192.168.1.23','lumicam.local');if(!a)return}
  a=a.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');localStorage.setItem('lumi_cam',a);$('#camAddr').value=a;
  const run=++camRun,v=$('#cam');let fails=0;$('#camb').classList.add('on');
  while(run===camRun){
@@ -280,10 +288,10 @@ async function camStart(){
    const r=await fetch('http://'+a+'/capture?t='+Date.now(),{targetAddressSpace:'local',cache:'no-store',signal:AbortSignal.timeout(15000)});
    if(!r.ok)throw new Error(r.status);
    const b=await r.blob();if(run!==camRun)return;
-   const old=v.src;v.src=URL.createObjectURL(b);await v.decode().catch(()=>{});if(old)URL.revokeObjectURL(old);fails=0;
+   const old=v.src;v.src=URL.createObjectURL(b);await v.decode().catch(()=>{});if(old)URL.revokeObjectURL(old);fails=0;camFrame=await createImageBitmap(b).catch(()=>null);
   }catch(e){
    if(run!==camRun)return;
-   if(++fails>=3){camStop();localStorage.removeItem('lumi_cam');
+   if(++fails>=3){camStop();if(auto)return;localStorage.removeItem('lumi_cam');
     alert('Cannot reach the camera at '+a+'.\n\n1. Phone and camera must be on the same WiFi.\n2. Use the IP from Serial Monitor.\n3. Allow "local network" access if Chrome asks.');return}
    await new Promise(f=>setTimeout(f,800));
   }
@@ -293,15 +301,17 @@ async function camStart(){
 let pStream=null,pRun=0;
 function phoneStop(){pRun++;if(pStream)pStream.getTracks().forEach(t=>t.stop());pStream=null;const v=$('#pcam');v.srcObject=null;v.hidden=true;$('#pcamb').classList.remove('on')}
 async function phoneStart(){
- camStop();phoneStop();const run=pRun;$('#pcamb').classList.add('on');
+ if(!document.body.classList.contains('face'))camStop();phoneStop();const run=pRun;$('#pcamb').classList.add('on');
  try{
   const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
   if(run!==pRun){st.getTracks().forEach(t=>t.stop());return}
-  pStream=st;const v=$('#pcam');v.srcObject=st;v.hidden=false;
+  pStream=st;const v=$('#pcam');v.srcObject=st;v.hidden=false;v.play().catch(()=>{});
  }catch(e){if(run!==pRun)return;phoneStop();alert('Cannot open the phone camera.\n\nAllow Camera permission for this site, then tap Phone cam again.')}
 }
 $('#pcamb').onclick=()=>pStream?phoneStop():phoneStart();
 $('#camb').onclick=()=>$('#camb').classList.contains('on')?camStop():camStart();
+const camOn=()=>$('#camb').classList.contains('on');
+setTimeout(()=>camStart(true),300);
 // laptop keys
 const km={ArrowUp:'forward',ArrowDown:'back',ArrowLeft:'left',ArrowRight:'right',q:'turnl',e:'turnr'};let kd=null;
 addEventListener('keydown',e=>{if(km[e.key]&&kd!==e.key){kd=e.key;hold(km[e.key])}});
@@ -314,8 +324,8 @@ function emo(){const f=$('#face');f.className='';
 setInterval(()=>{if(!document.body.classList.contains('face'))return;emo();
  const x=(Math.random()*14-7),y=(Math.random()*8-4);$('#eyes').style.transform=`translate(${x}vmin,${y}vmin)`},2200);
 async function faceOn(){document.body.classList.add('face');curMode='auto';send('mode auto');
- try{await document.documentElement.requestFullscreen()}catch(e){}try{wl=await navigator.wakeLock.request('screen')}catch(e){}emo()}
-function faceOff(){document.body.classList.remove('face');send('stop');send('mode manual');curMode='manual';
+ try{await document.documentElement.requestFullscreen()}catch(e){}if(!camOn())camStart(true);phoneStart();try{wl=await navigator.wakeLock.request('screen')}catch(e){}emo()}
+function faceOff(){document.body.classList.remove('face');phoneStop();if(!camOn())camStart(true);send('stop');send('mode manual');curMode='manual';
  document.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x.dataset.m==='manual'));
  try{document.exitFullscreen()}catch(e){}try{wl&&wl.release()}catch(e){}}
 $('#aib').onclick=faceOn;$('#face').ondblclick=faceOff;$('#fx').addEventListener('pointerup',e=>{e.stopPropagation();faceOff()});
@@ -349,6 +359,15 @@ function speakGemini(t){
  speechSynthesis.speak(u)
 }
 $('#geminiStopVoice').onclick=stopSpeaking;
+// NVIDIA settings are saved as you type, only in this browser
+for(const [id,k,def] of [['provider','lumi_ai','gemini'],['nvKey','lumi_nv_key',''],['nvRelay','lumi_nv_relay',''],['nvModel','lumi_nv_model','nvidia/nemotron-3-nano-omni-30b-a3b-reasoning']]){
+ const el=$('#'+id);el.value=localStorage.getItem(k)||def;
+ el.addEventListener('change',()=>{localStorage.setItem(k,el.value.trim());showAI()});
+}
+function showAI(){const n=$('#provider').value==='nvidia';$('#nvBox').style.display=n?'flex':'none';$('#nvBox').hidden=!n;
+ ['geminiModel','geminiKey'].forEach(i=>$('#'+i).style.display=n?'none':'');$('#geminiSave').parentElement.style.display=n?'none':'';
+ $('#geminiModel').previousElementSibling.style.display=n?'none':'';$('#geminiSend').textContent=n?'Send to NVIDIA':'Send to Gemini'}
+showAI();
 if(savedGeminiKey) geminiKeyInput.value=savedGeminiKey;
 camAddr.value=localStorage.getItem('lumi_cam')||'';camAddr.onchange=()=>localStorage.setItem('lumi_cam',camAddr.value.trim());
 $('#geminiBtn').onclick=()=>$('#geminiPanel').classList.add('open');
@@ -411,28 +430,55 @@ muteLabel();
 addEventListener('pointerup',e=>{if(!e.target.closest('#mute'))startListening()},{once:true});
 $('#clearChat').onclick=()=>{chat=[];stopSpeaking();listenStatus('New chat started.')};
 
-// the picture the AI sees: a JPEG from whichever camera is on (robot or phone), or null
+// the picture the AI sees: AI Face mode uses both cameras side by side, remote mode uses the robot camera
 function eyeShot(){
- const p=$('#pcam'),r=$('#cam');
- const src=pStream?p:r.getAttribute('src')?r:null;if(!src)return null;
- const w=src.videoWidth||src.naturalWidth,h=src.videoHeight||src.naturalHeight;if(!w||!h)return null;
- const k=Math.min(1,768/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
- c.getContext('2d').drawImage(src,0,0,c.width,c.height);
- return {inline_data:{mime_type:'image/jpeg',data:c.toDataURL('image/jpeg',.7).split(',')[1]}};
+ const face=document.body.classList.contains('face'),r=camFrame,views=[];
+ if(r)views.push(['robot camera',r,r.width,r.height]);
+ const p=$('#pcam');if(pStream&&p.videoWidth&&(face||!views.length))views.push(['phone front camera',p,p.videoWidth,p.videoHeight]);
+ if(!views.length)return null;
+ const H=384,ws=views.map(v=>Math.round(v[2]*H/v[3])),c=document.createElement('canvas');
+ c.width=ws.reduce((x,y)=>x+y,0);c.height=H;let x=0;
+ views.forEach((v,i)=>{c.getContext('2d').drawImage(v[1],x,0,ws[i],H);x+=ws[i]});
+ return {url:c.toDataURL('image/jpeg',.6),note:views.length>1?'[Picture: left half is the robot camera, right half is the phone front camera.]':'[Picture: what your '+views[0][0]+' sees.]'};
+}
+async function askNvidia(prompt){
+ const key=$('#nvKey').value.trim(),relay=$('#nvRelay').value.trim().replace(/\/+$/,'');
+ if(!key){listenStatus('Paste your NVIDIA API key first.');return}
+ if(!prompt)return;
+ if(requestBusy){listenStatus('One moment — I’m finishing the previous answer.');return}
+ requestBusy=true;$('#geminiSend').disabled=true;listenStatus('LumiBot is thinking…');
+ try{
+  const shot=eyeShot(),text=shot?shot.note+' '+prompt:prompt;
+  const r=await fetch((relay||'https://integrate.api.nvidia.com')+'/v1/chat/completions',{method:'POST',
+   headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},signal:AbortSignal.timeout(60000),
+   body:JSON.stringify({model:$('#nvModel').value.trim(),max_tokens:1024,messages:[
+    {role:'system',content:'You are LumiBot, a friendly robot voice assistant. Reply briefly, in plain text, in the language the user speaks.'},
+    ...chat.map(m=>({role:m.role==='model'?'assistant':'user',content:m.parts.map(p=>p.text||'').join('')})),
+    {role:'user',content:shot?[{type:'text',text},{type:'image_url',image_url:{url:shot.url}}]:text}]})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.detail||d.error?.message||'NVIDIA error '+r.status);
+  const reply=(d.choices?.[0]?.message?.content||'').replace(/<think>[\s\S]*?<\/think>/g,'').trim();
+  if(!reply)throw new Error('Empty reply. Try another model.');
+  chat.push({role:'user',parts:[{text:prompt}]},{role:'model',parts:[{text:reply}]});chat=chat.slice(-10);
+  listenStatus(reply);speakGemini(reply);$('#geminiPrompt').value='';
+ }catch(e){
+  listenStatus(e instanceof TypeError?'NVIDIA blocks calls straight from a browser. Add your relay address (see nvidia-relay.js).':e.message);
+ }finally{requestBusy=false;$('#geminiSend').disabled=false}
 }
 async function askGemini(prompt){
+ if($('#provider').value==='nvidia')return askNvidia(prompt);
  const key=localStorage.getItem('lumibot_gemini_key')||geminiKeyInput.value.trim();
  if(!key){listenStatus('Add and save your Gemini API key first.');return}
  if(!prompt)return;
  if(requestBusy){listenStatus('One moment — I’m finishing the previous answer.');return}
  requestBusy=true;$('#geminiSend').disabled=true;listenStatus('LumiBot is thinking…');
  try{
-  const model=modelSelect.value;
+  const model=modelSelect.value,shot=eyeShot();
   const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{
    method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
    body:JSON.stringify({
     system_instruction:{parts:[{text:'You are LumiBot, a friendly robot voice assistant. Reply briefly, in plain text, in the language the user speaks. A picture with the message is what your camera sees right now; use it when the question is about what is around you.'}]},
-    contents:[...chat,{role:'user',parts:[eyeShot(),{text:prompt}].filter(Boolean)}],
+    contents:[...chat,{role:'user',parts:shot?[{inline_data:{mime_type:'image/jpeg',data:shot.url.split(',')[1]}},{text:shot.note+' '+prompt}]:[{text:prompt}]}],
     generationConfig:{maxOutputTokens:1024}
    })
   });
