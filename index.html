@@ -196,7 +196,7 @@ body{--thumb:clamp(46px,17dvh,94px);--edge:12px;--gap:8px}
   <input id="nvRelay" placeholder="Relay address (https://....workers.dev)">
   <label style="font-size:12px">NVIDIA model</label><input id="nvModel" list="nvModels"><datalist id="nvModels"><option value="nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"><option value="nvidia/nemotron-3.5-super-vl-120b-a12b"></datalist>
  </div>
- <label style="font-size:12px">Choose AI model</label><select id="geminiModel"><option value="gemini-3.8-flash">Gemini 3.8 Flash (balanced)</option><option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (faster)</option><option value="gemini-4-argon">Gemini 4 Argon (advanced)</option></select><label style="font-size:12px">Gemini API key (saved only in this browser)</label>
+ <label style="font-size:12px">Choose AI model</label><select id="geminiModel"><option value="gemini-3.8-flash">Gemini 3.8 Flash (balanced)</option><option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (faster)</option><option value="gemini-4-argon">Gemini 4 Argon (advanced)</option></select><label id="gemKeyLabel" style="font-size:12px">Gemini API key (saved only in this browser)</label>
  <input id="geminiKey" type="password" placeholder="Paste your Gemini API key" autocomplete="off">
  <div class="grow"><button id="geminiSave" type="button">Save key</button><button id="geminiForget" type="button">Forget key</button></div>
  <label style="display:flex;align-items:center;gap:8px;font-size:13px"><input id="geminiSpeak" type="checkbox" checked style="width:auto"> Speak replies aloud</label>
@@ -365,7 +365,7 @@ for(const [id,k,def] of [['provider','lumi_ai','gemini'],['nvKey','lumi_nv_key',
  el.addEventListener('change',()=>{localStorage.setItem(k,el.value.trim());showAI()});
 }
 function showAI(){const n=$('#provider').value==='nvidia';$('#nvBox').style.display=n?'flex':'none';$('#nvBox').hidden=!n;
- ['geminiModel','geminiKey'].forEach(i=>$('#'+i).style.display=n?'none':'');$('#geminiSave').parentElement.style.display=n?'none':'';
+ ["geminiModel","geminiKey","gemKeyLabel"].forEach(i=>$('#'+i).style.display=n?'none':'');$('#geminiSave').parentElement.style.display=n?'none':'';
  $('#geminiModel').previousElementSibling.style.display=n?'none':'';$('#geminiSend').textContent=n?'Send to NVIDIA':'Send to Gemini'}
 showAI();
 if(savedGeminiKey) geminiKeyInput.value=savedGeminiKey;
