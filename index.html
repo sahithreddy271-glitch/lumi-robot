@@ -174,7 +174,7 @@ body{--thumb:clamp(46px,17dvh,94px);--edge:12px;--gap:8px}
 <div id="cross"></div><div id="glow"></div>
 <div id="top">
  <button id="conn">Connect</button><button id="geminiBtn">AI settings</button>
- <button id="testb">Test</button><button id="camb">Robot cam</button><button id="pcamb">Phone cam</button><button id="aib">AI Face</button>
+ <button id="testb">Test</button><button id="introb">Intro</button><button id="camb">Robot cam</button><button id="pcamb">Phone cam</button><button id="aib">AI Face</button>
  <button data-m="manual" class="on">Manual</button><button data-m="auto">Auto</button><button data-m="follow">Follow</button><button data-m="dance">Dance</button><button data-m="come">Come</button>
  <div id="st">Not connected</div>
 </div>
@@ -222,7 +222,7 @@ body{--thumb:clamp(46px,17dvh,94px);--edge:12px;--gap:8px}
 <div class="tr"><b>Camera servo</b><button data-s="tilt 120">Up</button><button data-s="tilt 60">Down</button><button data-s="pan 40">Left</button><button data-s="pan 140">Right</button><button data-s="center">Center</button></div>
 <small id="testSt"></small>
 </div>
-<div id="face"><div id="eyes"><div class="eye"></div><div class="eye"></div></div><div id="mouth"></div><div id="fx">Remote<br><span style="font-size:9px;opacity:.7">(or double-tap)</span></div></div>
+<div id="face"><div id="eyes"><div class="eye"></div><div class="eye"></div></div><div id="mouth"></div><button id="introf" type="button" style="position:absolute;left:12px;bottom:12px;padding:10px 18px;border-radius:18px;border:0;background:#ffffff22;color:#fff;z-index:5">Intro</button><div id="fx">Remote<br><span style="font-size:9px;opacity:.7">(or double-tap)</span></div></div>
 <script>
 const SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 const PAN_SIGN=1;                 // set to -1 if the camera turns the wrong way for the left/right buttons
@@ -380,6 +380,18 @@ function speakGemini(t){
  speechSynthesis.speak(u)
 }
 $('#geminiStopVoice').onclick=stopSpeaking;
+// Intro for visitors: tap to speak, tap again to stop. Speaks even when the mic is muted.
+const INTRO=['Hello everyone! I am Lumi, a friendly AI robot.','This phone is my face, and I can see through my camera.','My wheels let me move forward, backward, sideways, and turn around.','You can ask me a question, and I will answer you.','Thank you for visiting our project!'];
+let introOn=false;
+function intro(){
+ if(!('speechSynthesis'in window))return;
+ if(introOn){introOn=false;stopSpeaking();return}
+ stopSpeaking();introOn=true;speaking=true;if(recognition)try{recognition.abort()}catch(e){}
+ const done=()=>{introOn=false;doneSpeaking()};
+ INTRO.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t);u.lang='en-IN';if(i===INTRO.length-1)u.onend=u.onerror=done;speechSynthesis.speak(u)});
+ speakTimer=setTimeout(done,30000);
+}
+for(const id of ['#introb','#introf']){$(id).onclick=e=>{e.stopPropagation();intro()};$(id).addEventListener('dblclick',e=>e.stopPropagation())}
 // NVIDIA settings are saved as you type, only in this browser
 for(const [id,k,def] of [['provider','lumi_ai','gemini'],['nvKey','lumi_nv_key',''],['nvRelay','lumi_nv_relay',''],['nvModel','lumi_nv_model','nvidia/nemotron-3-nano-omni-30b-a3b-reasoning']]){
  const el=$('#'+id);el.value=localStorage.getItem(k)||def;
