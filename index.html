@@ -176,6 +176,14 @@ body.think #eyes{animation:think 1s ease-in-out infinite}
 @keyframes think{0%,100%{transform:translateX(-3vmin)}50%{transform:translateX(3vmin)}}
 body.face #mute{left:12px;top:44px;bottom:auto;transform:none}
 #quick button{background:#0b2233cc!important;box-shadow:none!important}
+button{touch-action:manipulation}
+#drive button,#test button{touch-action:none}
+body.dance #eyes{animation:jig .5s ease-in-out infinite}
+body.dance #mouth{animation:jig .25s ease-in-out infinite reverse}
+@keyframes jig{25%{translate:-24px -14px;rotate:-6deg}75%{translate:24px -14px;rotate:6deg}}
+.eye{transition:translate .3s}
+#quick{flex-wrap:wrap;justify-content:flex-end;left:110px}
+#quick button{font-size:15px!important;padding:8px 12px!important}
 </style></head><body>
 <img id="cam" alt="">
 <video id="pcam" autoplay playsinline muted hidden></video>
@@ -230,24 +238,32 @@ body.face #mute{left:12px;top:44px;bottom:auto;transform:none}
 <div class="tr"><b>Camera servo</b><button data-s="tilt 120">Up</button><button data-s="tilt 60">Down</button><button data-s="pan 40">Left</button><button data-s="pan 140">Right</button><button data-s="center">Center</button></div>
 <small id="testSt"></small>
 </div>
-<div id="face"><div id="eyes"><div class="eye"></div><div class="eye"></div></div><div id="mouth"></div><button id="introf" type="button" style="position:absolute;left:12px;bottom:12px;padding:10px 18px;border-radius:18px;border:0;background:#ffffff22;color:#fff;z-index:5">Intro</button><div id="quick"><button type="button" data-q="What do you see right now?">What do you see?</button><button type="button" data-q="Tell me a short, clean joke.">Tell a joke</button></div><div id="fx">Remote<br><span style="font-size:9px;opacity:.7">(or double-tap)</span></div></div>
+<div id="face"><div id="eyes"><div class="eye"></div><div class="eye"></div></div><div id="mouth"></div><button id="introf" type="button" style="position:absolute;left:12px;bottom:12px;padding:10px 18px;border-radius:18px;border:0;background:#ffffff22;color:#fff;z-index:5">Intro</button><div id="quick"><button type="button" id="danceb">Dance</button><button type="button" id="lookb">Look around</button><button type="button" data-q="What do you see right now?">What do you see?</button><button type="button" data-q="Tell me a short, clean joke.">Tell a joke</button></div><div id="fx">Remote<br><span style="font-size:9px;opacity:.7">(or double-tap)</span></div></div>
 <script>
 const SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 const PAN_SIGN=1;                 // set to -1 if the camera turns the wrong way for the left/right buttons
 let rx,tx,dev,q=Promise.resolve(),pan=90,tilt=90;
 const $=s=>document.querySelector(s),st=$('#st');
 function status(t,error=false){st.textContent=t;st.style.color=error?'#ff7777':'#fff'}
+const out=new Map();let pumping=false;
 function send(t){
  if(!rx||!dev?.gatt?.connected){status('Not connected',true);return q}
- const data=new TextEncoder().encode(t+'\n');
- q=q.then(async()=>{
+ const w=t.split(' ')[0],k=/^(forward|back|left|right|turnl|turnr|stop|motor)$/.test(w)?'drive':w;
+ out.delete(k);out.set(k,t);            // only the newest command of each kind waits
+ if(!pumping){pumping=true;q=pump()}
+ return q;
+}
+async function pump(){
+ try{while(out.size){
+  const [k,t]=out.entries().next().value;out.delete(k);
   if(!rx||!dev?.gatt?.connected)throw new Error('Bluetooth disconnected');
+  const data=new TextEncoder().encode(t+'\n');
   if(rx.properties.writeWithoutResponse)await rx.writeValueWithoutResponse(data);
   else if(rx.properties.write)await rx.writeValue(data);
   else throw new Error('BLE RX characteristic is not writable');
   status('Connected · sent '+t);
- }).catch(e=>status('Command failed: '+e.message,true));
- return q;
+ }}catch(e){out.clear();status('Command failed: '+e.message,true)}
+ finally{pumping=false}
 }
 function hud(){$('#pv').textContent=pan;$('#tv').textContent=tilt;
  $('#wedge').setAttribute('transform',`rotate(${(pan-90)*PAN_SIGN} 42 44)`);
@@ -285,7 +301,7 @@ document.querySelectorAll('[data-t]').forEach(b=>{
  ['pointerup','pointerleave','pointercancel'].forEach(n=>b.addEventListener(n,()=>{if(b.classList.contains('on')){b.classList.remove('on');release()}}));
  b.addEventListener('contextmenu',e=>e.preventDefault())});
 document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(b.dataset.s==='center'){send('pan 90');send('tilt 90')}else send(b.dataset.s)});
-$('#stop').onclick=()=>{clearInterval(timer);send('stop')};
+$('#stop').onclick=()=>{stopDance();clearInterval(timer);send('stop')};
 // camera: hold to move the camera in small steps
 let ct=null,held=false;
 function step(k){
@@ -354,7 +370,7 @@ setInterval(()=>{if(!document.body.classList.contains('face'))return;emo();
  const x=(Math.random()*14-7),y=(Math.random()*8-4);$('#eyes').style.transform=`translate(${x}vmin,${y}vmin)`},2200);
 async function faceOn(){document.body.classList.add('face');curMode='auto';send('mode auto');
  try{await document.documentElement.requestFullscreen()}catch(e){}if(!camOn())camStart(true);phoneStart();try{wl=await navigator.wakeLock.request('screen')}catch(e){}emo()}
-function faceOff(){document.body.classList.remove('face');phoneStop();if(!camOn())camStart(true);send('stop');send('mode manual');curMode='manual';
+function faceOff(){stopDance();document.body.classList.remove('face');phoneStop();if(!camOn())camStart(true);send('stop');send('mode manual');curMode='manual';
  document.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x.dataset.m==='manual'));
  try{document.exitFullscreen()}catch(e){}try{wl&&wl.release()}catch(e){}}
 $('#aib').onclick=faceOn;$('#face').ondblclick=faceOff;$('#fx').addEventListener('pointerup',e=>{e.stopPropagation();faceOff()});
@@ -419,6 +435,29 @@ async function readReply(response,prompt,pick){
 // quick questions on the face screen
 for(const b of document.querySelectorAll('[data-q]')){b.onclick=e=>{e.stopPropagation();askGemini(b.dataset.q)};
  for(const n of ['pointerup','dblclick'])b.addEventListener(n,e=>e.stopPropagation())}
+// dance: the robot moves (firmware "mode dance"), the face jumps and a short beat plays
+let dancing=null,looking=[];
+function beep(ac,f,at,len,type){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;
+ g.gain.setValueAtTime(.18,at);g.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(g).connect(ac.destination);o.start(at);o.stop(at+len)}
+function startDance(){
+ if(dancing){stopDance();return}
+ const ac=new (window.AudioContext||window.webkitAudioContext)(),notes=[523,659,784,659,587,740,880,740];let i=0;
+ curMode='dance';send('mode dance');document.body.classList.add('dance');$('#danceb').textContent='Stop dance';
+ const beat=()=>{const t=ac.currentTime;if(!muted){beep(ac,110,t,.18,'sine');beep(ac,notes[i%8],t+.02,.2,'square')}
+  $('#face').style.filter=`hue-rotate(${(i*55)%360}deg)`;i++;if(i>=48)stopDance()};
+ dancing={ac,id:setInterval(beat,250)};beat();
+}
+function stopDance(){
+ if(!dancing)return;clearInterval(dancing.id);dancing.ac.close();dancing=null;
+ document.body.classList.remove('dance');$('#face').style.filter='';$('#danceb').textContent='Dance';
+ curMode='manual';send('mode manual');send('stop');
+}
+function lookAround(){
+ looking.forEach(clearTimeout);
+ looking=[40,140,90].map((p,i)=>setTimeout(()=>{pan=p;hud();send('pan '+p);document.querySelectorAll('.eye').forEach(e=>e.style.translate=(p-90)*.6+'px 0')},i*700));
+}
+for(const [id,fn] of [['#danceb',startDance],['#lookb',lookAround]]){$(id).onclick=e=>{e.stopPropagation();fn()};
+ for(const n of ['pointerup','dblclick'])$(id).addEventListener(n,e=>e.stopPropagation())}
 // Intro for visitors: tap to speak, tap again to stop. Speaks even when the mic is muted.
 const INTRO=['Hello everyone! I am Lumi, a friendly AI robot.','This phone is my face, and I can see through my camera.','My wheels let me move forward, backward, sideways, and turn around.','You can ask me a question, and I will answer you.','Thank you for meeting me!'];
 let introOn=false;
@@ -463,8 +502,9 @@ const COMMANDS=[[/^(go |move )?(forward|ahead)$/,'forward'],[/^((go|move) )?(bac
 function voiceCommand(text){
  const c=COMMANDS.find(([r])=>r.test(text.toLowerCase().replace(/[.,!?]/g,'').trim()));
  if(!c)return false;
- const cmd=c[1];clearTimeout(driveStop);clearInterval(timer);
- if(cmd.startsWith('mode ')){curMode=cmd.slice(5);send(cmd)}
+ const cmd=c[1];if(cmd!=='mode dance')stopDance();clearTimeout(driveStop);clearInterval(timer);
+ if(cmd==='mode dance'&&document.body.classList.contains('face')){if(!dancing)startDance()}
+ else if(cmd.startsWith('mode ')){curMode=cmd.slice(5);send(cmd)}
  else if(cmd==='stop'){curMode='manual';send('mode manual');send('stop')}
  else{curMode='manual';hold(cmd);driveStop=setTimeout(release,1500)}
  listenStatus('Command: '+text);return true;
@@ -481,9 +521,10 @@ function startListening(){
  if(!SpeechRecognition){listenStatus('Voice is not supported here. Use Google Chrome.');return}
  if(!recognition){
   recognition=new SpeechRecognition();
-  recognition.lang=langSel.value;recognition.continuous=true;recognition.interimResults=false;
+  recognition.lang=langSel.value;recognition.continuous=true;recognition.interimResults=true;
   recognition.onresult=e=>{if(muted||speaking)return;
-   for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal&&r[0].transcript.trim())heard(r[0].transcript.trim())}};
+   for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(!r.isFinal&&/\b(stop|halt)\b/i.test(r[0].transcript)){stopDance();clearTimeout(driveStop);release()}
+    else if(r.isFinal&&r[0].transcript.trim())heard(r[0].transcript.trim())}};
   recognition.onerror=e=>{
    if(e.error==='not-allowed'||e.error==='service-not-allowed'){micBlocked=true;listenStatus('Microphone blocked. Allow it in Chrome site settings, then tap Mic.');status('Microphone blocked',true)}
    else if(e.error!=='no-speech'&&e.error!=='aborted')listenStatus('Listening issue: '+e.error);
@@ -508,10 +549,10 @@ function eyeShot(){
  if(r)views.push(['robot camera',r,r.width,r.height]);
  const p=$('#pcam');if(pStream&&p.videoWidth&&(face||!views.length))views.push(['phone front camera',p,p.videoWidth,p.videoHeight]);
  if(!views.length)return null;
- const H=384,ws=views.map(v=>Math.round(v[2]*H/v[3])),c=document.createElement('canvas');
+ const H=288,ws=views.map(v=>Math.round(v[2]*H/v[3])),c=document.createElement('canvas');
  c.width=ws.reduce((x,y)=>x+y,0);c.height=H;let x=0;
  views.forEach((v,i)=>{c.getContext('2d').drawImage(v[1],x,0,ws[i],H);x+=ws[i]});
- return {url:c.toDataURL('image/jpeg',.6),note:views.length>1?'[Picture: left half is the robot camera, right half is the phone front camera.]':'[Picture: what your '+views[0][0]+' sees.]'};
+ return {url:c.toDataURL('image/jpeg',.5),note:views.length>1?'[Picture: left half is the robot camera, right half is the phone front camera.]':'[Picture: what your '+views[0][0]+' sees.]'};
 }
 async function askNvidia(prompt){
  const key=$('#nvKey').value.trim(),relay=$('#nvRelay').value.trim().replace(/\/+$/,'');
@@ -524,7 +565,7 @@ async function askNvidia(prompt){
   const r=await fetch((relay||'https://integrate.api.nvidia.com')+'/v1/chat/completions',{method:'POST',
    headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},signal:AbortSignal.timeout(60000),
    body:JSON.stringify({model:$('#nvModel').value.trim(),max_tokens:1024,stream:true,messages:[
-    {role:'system',content:'You are LumiBot, a friendly robot voice assistant. Reply briefly, in plain text, in the language the user speaks.'},
+    {role:'system',content:'You are LumiBot, a friendly robot voice assistant. Reply in one or two short sentences, in plain text, in the language the user speaks.'},
     ...chat.map(m=>({role:m.role==='model'?'assistant':'user',content:m.parts.map(p=>p.text||'').join('')})),
     {role:'user',content:shot?[{type:'text',text},{type:'image_url',image_url:{url:shot.url}}]:text}]})});
   if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.detail||d.error?.message||'NVIDIA error '+r.status)}
@@ -548,7 +589,7 @@ async function askGemini(prompt){
   const call=fast=>fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse',{
    method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
    body:JSON.stringify({
-    system_instruction:{parts:[{text:'You are LumiBot, a friendly robot voice assistant. Reply briefly, in plain text, in the language the user speaks. A picture with the message is what your camera sees right now; use it when the question is about what is around you.'}]},
+    system_instruction:{parts:[{text:'You are LumiBot, a friendly robot voice assistant. Reply in one or two short sentences, in plain text, in the language the user speaks. A picture with the message is what your camera sees right now; use it when the question is about what is around you.'}]},
     contents:[...chat,{role:'user',parts:shot?[{inline_data:{mime_type:'image/jpeg',data:shot.url.split(',')[1]}},{text:shot.note+' '+prompt}]:[{text:prompt}]}],
     generationConfig:{maxOutputTokens:1024,...(fast?{thinkingConfig:{thinkingLevel:'minimal'}}:{})}
    })
