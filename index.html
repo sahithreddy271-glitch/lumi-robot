@@ -162,13 +162,19 @@ body{--thumb:clamp(46px,17dvh,94px);--edge:12px;--gap:8px}
 #mute{bottom:112px}
 #mid{width:min(25vw,230px)}
 @media(orientation:portrait){body{width:100vw;height:100dvh;--thumb:clamp(44px,17vw,76px)}#mid{width:32vw}#drive #stop{width:56px;font-size:12px}#hud{top:105px}}
+#test{position:fixed;inset:0;z-index:99;background:#07111e;color:#fff;overflow:auto;padding:10px 14px;display:flex;flex-direction:column;gap:7px}
+#test[hidden]{display:none}
+#test .tr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#test .tr b{min-width:105px}
+#test button{min-height:42px;padding:0 16px;border-radius:8px;touch-action:none;user-select:none}
+#test button.on{background:#0af}
 </style></head><body>
 <img id="cam" alt="">
 <video id="pcam" autoplay playsinline muted hidden></video>
 <div id="cross"></div><div id="glow"></div>
 <div id="top">
  <button id="conn">Connect</button><button id="geminiBtn">AI settings</button>
- <button id="camb">Robot cam</button><button id="pcamb">Phone cam</button><button id="aib">AI Face</button>
+ <button id="testb">Test</button><button id="camb">Robot cam</button><button id="pcamb">Phone cam</button><button id="aib">AI Face</button>
  <button data-m="manual" class="on">Manual</button><button data-m="auto">Auto</button><button data-m="follow">Follow</button><button data-m="dance">Dance</button><button data-m="come">Come</button>
  <div id="st">Not connected</div>
 </div>
@@ -209,6 +215,13 @@ body{--thumb:clamp(46px,17dvh,94px);--edge:12px;--gap:8px}
  <button id="geminiSend" type="button">Send to Gemini</button>
  <small style="color:#fbb">Security: GitHub Pages is a public website. This browser-only setup sends your key directly to Google; it is not a secure production backend. Never commit your key to GitHub or share this browser profile.</small>
  </section>
+<div id="test" hidden>
+<div class="tr"><b style="font-size:17px">Motor test</b><button id="testClose">Close</button></div>
+<small>Lift the robot first. Hold a button to spin one wheel.</small>
+<div class="tr"><b>Front left</b><button data-t="motor 0 100">▲ Forward</button><button data-t="motor 0 -100">▼ Back</button></div><div class="tr"><b>Front right</b><button data-t="motor 1 100">▲ Forward</button><button data-t="motor 1 -100">▼ Back</button></div><div class="tr"><b>Back left</b><button data-t="motor 2 100">▲ Forward</button><button data-t="motor 2 -100">▼ Back</button></div><div class="tr"><b>Back right</b><button data-t="motor 3 100">▲ Forward</button><button data-t="motor 3 -100">▼ Back</button></div>
+<div class="tr"><b>Camera servo</b><button data-s="tilt 120">Up</button><button data-s="tilt 60">Down</button><button data-s="pan 40">Left</button><button data-s="pan 140">Right</button><button data-s="center">Center</button></div>
+<small id="testSt"></small>
+</div>
 <div id="face"><div id="eyes"><div class="eye"></div><div class="eye"></div></div><div id="mouth"></div><div id="fx">Remote<br><span style="font-size:9px;opacity:.7">(or double-tap)</span></div></div>
 <script>
 const SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
@@ -256,6 +269,14 @@ document.querySelectorAll('[data-c]').forEach(b=>{
  const d=e=>{e.preventDefault();b.classList.add('on');hold(b.dataset.c)},u=e=>{e.preventDefault();b.classList.remove('on');release()};
  b.addEventListener('pointerdown',d);['pointerup','pointerleave','pointercancel'].forEach(n=>b.addEventListener(n,u));
  b.addEventListener('contextmenu',e=>e.preventDefault())});
+// test page: one wheel at a time (needs the ESP32 code that knows "motor")
+$('#testb').onclick=()=>{send('stop');$('#test').hidden=false;$('#testSt').textContent=rx?'Connected':'Not connected. Close this page and tap Connect first.'};
+$('#testClose').onclick=()=>{release();$('#test').hidden=true};
+document.querySelectorAll('[data-t]').forEach(b=>{
+ b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('on');hold(b.dataset.t)});
+ ['pointerup','pointerleave','pointercancel'].forEach(n=>b.addEventListener(n,()=>{if(b.classList.contains('on')){b.classList.remove('on');release()}}));
+ b.addEventListener('contextmenu',e=>e.preventDefault())});
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(b.dataset.s==='center'){send('pan 90');send('tilt 90')}else send(b.dataset.s)});
 $('#stop').onclick=()=>{clearInterval(timer);send('stop')};
 // camera: hold to move the camera in small steps
 let ct=null,held=false;
